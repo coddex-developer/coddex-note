@@ -1,9 +1,8 @@
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import HeaderComponent from "./components/HeaderComponent";
+import HistoryNoteComponent from "./components/HistoryNoteComponent";
 import ModalComponent from "./components/ModalComponent";
 import { useNoteModal } from "./contexts/modalContext";
-
-
 
 export default function Index() {
   const { showModal } = useNoteModal()
@@ -33,25 +32,11 @@ export default function Index() {
             <Text className="text-gray-700 font-bold text-lg mb-4">
               Histórico de notas
             </Text>
-
-            <View className="flex-col gap-3">
-              <TouchableOpacity className="bg-white border border-blue-100 rounded-2xl p-4 flex-row justify-between items-center shadow-sm">
-                <View className="flex-row items-center gap-3">
-                  <View className="w-2 h-8 bg-blue-500 rounded-full" />
-                  <Text className="text-gray-800 font-semibold text-base">
-                    Lista de Compras
-                  </Text>
-                </View>
-
-                <View className="bg-blue-50 p-2 rounded-full">
-                  <Text className="text-blue-600 font-bold">{">"}</Text>
-                </View>
-                <ModalComponent />
-              </TouchableOpacity>
-            </View>
+            <HistoryNoteComponent />
           </View>
         </View>
       </ScrollView>
+      <ModalComponent />
     </>
   );
 }

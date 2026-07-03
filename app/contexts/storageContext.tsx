@@ -24,8 +24,6 @@ export function NoteStorageProvider({ children }: { children: ReactNode }) {
       const updatedNotes = [...existingNotes, newNote];
 
       await AsyncStorage.setItem('@coddex:notes', JSON.stringify(updatedNotes));
-      
-      // Atualizamos o estado pro React renderizar a nova lista na tela
       setData(updatedNotes); 
     } catch (e) {
       console.error("Erro ao salvar a nota", e);
@@ -33,14 +31,12 @@ export function NoteStorageProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    // 5. Preenchemos o value com o estado e a função
     <NoteStorageContext.Provider value={{ data, saveNote }}>
       {children}
     </NoteStorageContext.Provider>
   );
 }
 
-// Já deixei o Hook pronto pra você usar nas telas!
 export function useNotes() {
   const context = useContext(NoteStorageContext);
   if (!context) {

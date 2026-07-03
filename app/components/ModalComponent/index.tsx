@@ -1,4 +1,5 @@
 import { useNoteModal } from "@/app/contexts/modalContext";
+import { useNotes } from "@/app/contexts/storageContext";
 import { FormSchema } from "@/app/schemas/formSchema";
 import { useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -7,6 +8,7 @@ import Toast from "react-native-toast-message";
 export default function ModalComponent() {
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
+    const { saveNote } = useNotes()
     const { modalIsOpen, showModal } = useNoteModal()
     function saveData(title: string, content: string) {
         const formData = FormSchema.safeParse({ title, content })
@@ -15,6 +17,7 @@ export default function ModalComponent() {
                 type: "success",
                 text1: `Nota ${title} salva com sucesso!`
             })
+            saveNote({ title, content })
             setTitle("")
             setContent("")
             showModal();
@@ -24,7 +27,7 @@ export default function ModalComponent() {
                 type: "error",
                 text1: `Erro`,
                 text2: `${error.title ?? error.content}!`,
-                text2Style: {fontSize: 12}
+                text2Style: { fontSize: 12 }
             })
         }
     }
@@ -76,7 +79,7 @@ export default function ModalComponent() {
 
                             <TouchableOpacity
                                 className="bg-blue-600 rounded-xl py-4 items-center shadow-sm active:bg-blue-700"
-                                onPress={()=> saveData(title, content)}
+                                onPress={() => saveData(title, content)}
                             >
                                 <Text className="text-white font-bold text-lg tracking-wide">
                                     Salvar Nota
