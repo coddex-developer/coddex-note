@@ -1,5 +1,4 @@
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import HeaderComponent from "./components/HeaderComponent";
 import HistoryNoteComponent from "./components/HistoryNoteComponent";
 import ModalComponent from "./components/ModalComponent";
 import { useNoteModal } from "./contexts/modalContext";
@@ -8,7 +7,6 @@ export default function Index() {
   const { showModal } = useNoteModal()
   return (
     <>
-      <HeaderComponent />
       <ScrollView
         showsVerticalScrollIndicator={false}
         className="flex-1"

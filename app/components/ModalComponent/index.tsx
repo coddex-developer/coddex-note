@@ -10,23 +10,34 @@ export default function ModalComponent() {
     const [content, setContent] = useState('');
     const { saveNote } = useNotes()
     const { modalIsOpen, showModal } = useNoteModal()
-    function saveData(title: string, content: string) {
-        const formData = FormSchema.safeParse({ title, content })
+    async function saveData(title: string, content: string) {
+        const id = Date.now()
+        const formData = FormSchema.safeParse({ id, title, content })
         if (formData.success) {
-            Toast.show({
-                type: "success",
-                text1: `Nota ${title} salva com sucesso!`
-            })
-            saveNote({ title, content })
-            setTitle("")
-            setContent("")
-            showModal();
+            try {
+                await saveNote(formData.data)
+                Toast.show({
+                    type: "success",
+                    text1: `Nota ${title} salva com sucesso!`
+                })
+                setTitle("")
+                setContent("")
+                showModal();
+            } catch {
+                Toast.show({
+                    type: "error",
+                    text1: "Erro",
+                    text2: "Nao foi possivel salvar a nota.",
+                    text2Style: { fontSize: 12 }
+                })
+            }
+            return
         } else {
             const error = formData.error.flatten().fieldErrors
             Toast.show({
                 type: "error",
                 text1: `Erro`,
-                text2: `${error.title ?? error.content}!`,
+                text2: `${error.id ?? error.title ?? error.content}!`,
                 text2Style: { fontSize: 12 }
             })
         }

@@ -1,14 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createContext, ReactNode, useContext, useState } from "react";
+import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { z } from "zod";
+import { FormSchema } from "../schemas/formSchema";
 
-export interface Note {
-  title: string;
-  content: string;
-}
+export type Note = z.infer<typeof FormSchema>
+const NOTES_STORAGE_KEY = "@coddex:notes";
 
 interface NoteStorageContextData {
   data: Note[]; 
   saveNote: (newNote: Note) => Promise<void>;
+  updateNote: (id: number, noteData: Pick<Note, "title" | "content">) => Promise<void>;
+  deleteNote: (id: number) => Promise<void>;
 }
 
 const NoteStorageContext = createContext<NoteStorageContextData | null>(null);
@@ -16,22 +18,90 @@ const NoteStorageContext = createContext<NoteStorageContextData | null>(null);
 export function NoteStorageProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<Note[]>([]); 
 
+  useEffect(() => {
+    async function loadNotes() {
+      try {
+        const storedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+        if (!storedNotes) {
+          return;
+        }
+
+        const parsedNotes = FormSchema.array().safeParse(JSON.parse(storedNotes));
+
+        if (parsedNotes.success) {
+          setData(parsedNotes.data);
+        } else {
+          console.error("Notas salvas em formato inválido", parsedNotes.error.flatten());
+        }
+      } catch (e) {
+        console.error("Erro ao carregar as notas", e);
+      }
+    }
+
+    loadNotes();
+  }, []);
+
   async function saveNote(newNote: Note) {
     try {
-      const existingNotesString = await AsyncStorage.getItem('@coddex:notes');
-      const existingNotes = existingNotesString ? JSON.parse(existingNotesString) : [];
-
+      const storedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+      const parsedNotes = storedNotes
+        ? FormSchema.array().safeParse(JSON.parse(storedNotes))
+        : null;
+      const existingNotes = parsedNotes?.success ? parsedNotes.data : data;
       const updatedNotes = [...existingNotes, newNote];
 
-      await AsyncStorage.setItem('@coddex:notes', JSON.stringify(updatedNotes));
+      await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(updatedNotes));
       setData(updatedNotes); 
     } catch (e) {
       console.error("Erro ao salvar a nota", e);
+      throw e;
+    }
+  }
+
+  async function updateNote(id: number, noteData: Pick<Note, "title" | "content">) {
+    try {
+      const storedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+      const parsedNotes = storedNotes
+        ? FormSchema.array().safeParse(JSON.parse(storedNotes))
+        : null;
+      const existingNotes = parsedNotes?.success ? parsedNotes.data : data;
+      const noteExists = existingNotes.some((note) => note.id === id);
+
+      if (!noteExists) {
+        throw new Error("Nota nao encontrada");
+      }
+
+      const updatedNotes = existingNotes.map((note) =>
+        note.id === id ? FormSchema.parse({ ...note, ...noteData }) : note
+      );
+
+      await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(updatedNotes));
+      setData(updatedNotes);
+    } catch (e) {
+      console.error("Erro ao atualizar a nota", e);
+      throw e;
+    }
+  }
+
+  async function deleteNote(id: number) {
+    try {
+      const storedNotes = await AsyncStorage.getItem(NOTES_STORAGE_KEY);
+      const parsedNotes = storedNotes
+        ? FormSchema.array().safeParse(JSON.parse(storedNotes))
+        : null;
+      const existingNotes = parsedNotes?.success ? parsedNotes.data : data;
+      const updatedNotes = existingNotes.filter((note) => note.id !== id);
+
+      await AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(updatedNotes));
+      setData(updatedNotes);
+    } catch (e) {
+      console.error("Erro ao excluir a nota", e);
+      throw e;
     }
   }
 
   return (
-    <NoteStorageContext.Provider value={{ data, saveNote }}>
+    <NoteStorageContext.Provider value={{ data, saveNote, updateNote, deleteNote }}>
       {children}
     </NoteStorageContext.Provider>
   );
